@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  # Frontend Application
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pcdm-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - pcdm-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Development service (optional - for local development)
+  dev:
+    image: node:18-alpine
+    container_name: pcdm-dev
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+  # Backend API
+  api:
+    image: pcdm-api:latest
+    container_name: pcdm-api
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://pan_canadian_digital_marketplace_user:SyyCqRajJqiHC0BFkncIvu0KmM5H0Gw0@dpg-d61rq4chg0os73df263g-a/pan_canadian_digital_marketplace
+      - DB_HOST=dpg-d61rq4chg0os73df263g-a
+      - DB_PORT=5432
+      - DB_NAME=pan_canadian_digital_marketplace
+      - DB_USER=pan_canadian_digital_marketplace_user
+      - DB_PASSWORD=SyyCqRajJqiHC0BFkncIvu0KmM5H0Gw0
+      - DB_SSL=true
+      - DB_POOL_MIN=2
+      - DB_POOL_MAX=10
+    networks:
+      - pcdm-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Database - Using External PostgreSQL (Render.com)
+  # The database is hosted externally at dpg-d61rq4chg0os73df263g-a
+  # No local database container needed
+
+  #     - "8000:8000"
+  #   environment:
+  #     - DATABASE_URL=postgresql://user:password@db:5432/pcdm
+  #   depends_on:
+  #     - db
+  #   networks:
+  #     - pcdm-network
+
+  # Database (placeholder - to be implemented)
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: pcdm-db
+  #   environment:
+  #     - POSTGRES_DB=pcdm
+  #     - POSTGRES_USER=user
+  #     - POSTGRES_PASSWORD=password
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   networks:
+  #     - pcdm-network
+
+  # Redis Cache (placeholder - to be implemented)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: pcdm-redis
+  #   ports:
+  #     - "6379:6379"
+  #   networks:
+  #     - pcdm-network
+
+networks:
+  pcdm-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
